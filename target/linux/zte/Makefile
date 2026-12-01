@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: GPL-2.0-only
-
 include $(TOPDIR)/rules.mk
 
 BOARD:=zte
 BOARDNAME:=ZTE SoCs
 SUBTARGETS:=zx279133
-FEATURES:=dt gpio ramdisk cpiogz squashfs usb nand
+FEATURES:=dt gpio ramdisk cpiogz squashfs jffs2 usb nand
 KERNEL_PATCHVER:=7.3
-
 DEVICE_TYPE:=basic
 
 define Target/Description
