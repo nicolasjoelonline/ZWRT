@@ -10,8 +10,17 @@ on:
 
 jobs:
   build:
+    name: build-${{ matrix.id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: sk-d840n
+            device: skyworth_sk_d840n
+          - id: sg350h
+            device: star_sg350h
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,28 +43,34 @@ jobs:
           cat > .config <<EOF
           CONFIG_TARGET_zte=y
           CONFIG_TARGET_zte_zx279133=y
-          CONFIG_TARGET_MULTI_PROFILE=y
-          CONFIG_TARGET_PER_DEVICE_ROOTFS=y
-          CONFIG_TARGET_zte_zx279133_DEVICE_skyworth_sk_d840n=y
-          CONFIG_TARGET_zte_zx279133_DEVICE_star_sg350h=y
+          CONFIG_TARGET_zte_zx279133_DEVICE_${{ matrix.device }}=y
+          CONFIG_TARGET_PROFILE="DEVICE_${{ matrix.device }}"
+          CONFIG_TARGET_ROOTFS_SQUASHFS=y
           CONFIG_TARGET_ROOTFS_JFFS2=y
+          CONFIG_TARGET_ROOTFS_INITRAMFS=y
           EOF
           export FORCE_UNSAFE_CONFIGURE=1
           make defconfig
+          echo "=== effective target config ==="
+          grep -E "^CONFIG_TARGET_(PROFILE|ROOTFS|BOARD|SUBTARGET)|_DEVICE_.*=y" .config
 
       - name: Build firmware
         run: |
           export FORCE_UNSAFE_CONFIGURE=1
-          make -j$(nproc) 2>&1 | tee /tmp/zwrt-build.log | tail -n 60
+          make -j$(nproc) 2>&1 | tee build.log | tail -n 200
 
-      - name: List artifacts
+      - name: Show images
         if: always()
-        run: ls -l bin/targets/zte/zx279133/ || true
+        run: |
+          echo "=== bin/targets/zte/zx279133 ==="
+          ls -l bin/targets/zte/zx279133/ || true
 
       - name: Upload firmware
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: zwrt-zte-zx279133
-          path: bin/targets/zte/zx279133/*
-          retention-days: 14
+          name: zwrt-${{ matrix.id }}
+          path: |
+            bin/targets/zte/zx279133/
+            build.log
+          if-no-files-found: warn
