@@ -127,3 +127,23 @@ define Device/zte_g7615av5
   SUPPORTED_DEVICES += zte,g7615av5
 endef
 TARGET_DEVICES += zte_g7615av5
+
+
+# Skyworth SK-D840N - ZX279133, 512 MiB DDR3, 256 MiB SPI-NAND, RTL8226 2.5G
+# PHY @ MDIO0 PHY1 and a GN28L97 XG-PON BOSA behind hardware I2C0 p0-6/p0-7.
+# OEM U-Boot keeps a fixed 5-slot map (boot/kernel/dtb/param/rootfs) and boots
+# a legacy uImage from kernel plus a separate device tree from dtb, with a
+# raw jffs2 rootfs on /dev/mtdblock5. Do NOT build FIT or UBI for this board.
+define Device/skyworth_sk_d840n
+  DEVICE_VENDOR := Skyworth
+  DEVICE_MODEL := SK-D840N
+  DEVICE_DTS := zx279133-skyworth-sk-d840n
+  DEVICE_PACKAGES := $(ZTE_ONU_COMMON_PACKAGES)
+  FILESYSTEMS := jffs2
+  KERNEL := kernel-bin
+  IMAGES := kernel.bin dtb.bin rootfs.jffs2
+  IMAGE/kernel.bin := append-kernel | uImage gzip
+  IMAGE/dtb.bin := $(CP) $(KDIR)/image-$(firstword $(DEVICE_DTS)).dtb $@
+  IMAGE/rootfs.jffs2 := $(CP) $(IMAGE_ROOTFS) $@
+endef
+TARGET_DEVICES += skyworth_sk_d840n
