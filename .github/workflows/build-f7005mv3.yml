@@ -57,7 +57,7 @@ jobs:
           CONFIG_PACKAGE_qbittorrent=y
           CONFIG_PACKAGE_luci-i18n-qbittorrent-zh-cn=y
           CONFIG_PACKAGE_luci-app-upnp=y
-          CONFIG_PACKAGE_miniupnpd=y
+          CONFIG_PACKAGE_miniupnpd-nftables=y
           CONFIG_PACKAGE_luci-i18n-upnp-zh-cn=y
           CONFIG_PACKAGE_luci-app-wol=y
           CONFIG_PACKAGE_luci-i18n-wol-zh-cn=y
@@ -79,7 +79,7 @@ jobs:
           grep -E "^CONFIG_TARGET_(PROFILE|ROOTFS)|_DEVICE_.*=y" .config
           echo "=== packages ==="
           MISS=0
-          for p in luci nikki luci-app-nikki qbittorrent luci-app-qbittorrent miniupnpd luci-app-upnp luci-app-wol ksmbd-server kmod-fs-ksmbd luci-app-ksmbd lucky luci-app-lucky umdns kmod-nft-fullcone; do
+          for p in luci nikki luci-app-nikki qbittorrent luci-app-qbittorrent miniupnpd-nftables luci-app-upnp luci-app-wol ksmbd-server kmod-fs-ksmbd luci-app-ksmbd lucky luci-app-lucky umdns kmod-nft-fullcone; do
             if grep -q "^CONFIG_PACKAGE_$p=y" .config; then
               echo "OK   $p"
             else
