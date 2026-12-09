@@ -64,6 +64,12 @@ jobs:
           CONFIG_PACKAGE_luci-app-lucky=y
           CONFIG_PACKAGE_lucky=y
           CONFIG_PACKAGE_luci-i18n-lucky-zh-cn=y
+          CONFIG_PACKAGE_luci-app-wol=y
+          CONFIG_PACKAGE_etherwake=y
+          CONFIG_PACKAGE_luci-i18n-wol-zh-cn=y
+          CONFIG_PACKAGE_luci-app-pbr=y
+          CONFIG_PACKAGE_pbr=y
+          CONFIG_PACKAGE_luci-i18n-pbr-zh-cn=y
           CONFIG_PACKAGE_kmod-nft-fullcone=y
           CONFIG_PACKAGE_luci-app-firewall=y
           CONFIG_PACKAGE_umdns=y
@@ -75,7 +81,7 @@ jobs:
           grep -E "^CONFIG_TARGET_(PROFILE|ROOTFS)|_DEVICE_.*=y" .config
           echo "=== packages ==="
           MISS=0
-          for p in luci nikki luci-app-nikki luci-app-autoreboot miniupnpd-nftables luci-app-upnp samba4-server luci-app-samba4 lucky luci-app-lucky umdns kmod-nft-fullcone; do
+          for p in luci nikki luci-app-nikki luci-app-autoreboot miniupnpd-nftables luci-app-upnp samba4-server luci-app-samba4 lucky luci-app-lucky umdns kmod-nft-fullcone luci-app-wol luci-app-pbr pbr; do
             if grep -q "^CONFIG_PACKAGE_$p=y" .config; then
               echo "OK   $p"
             else
@@ -101,7 +107,7 @@ jobs:
           echo "=== bin/targets/zte/zx279133 ==="
           ls -l bin/targets/zte/zx279133/ || true
           echo "=== key packages in manifest ==="
-          grep -E "^(luci-app-(nikki|autoreboot|upnp|lucky|samba4)|nikki|miniupnpd|samba4-server|lucky|umdns|luci-i18n-.*-zh-cn)" bin/targets/zte/zx279133/*.manifest || true
+          grep -E "^(luci-app-(nikki|autoreboot|upnp|lucky|samba4|wol|pbr)|nikki|miniupnpd|samba4-server|lucky|umdns|pbr|etherwake|luci-i18n-.*-zh-cn)" bin/targets/zte/zx279133/*.manifest || true
 
       - name: Upload firmware
         if: always()
