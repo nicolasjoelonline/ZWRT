@@ -60,6 +60,17 @@ jobs:
           awk '/^[[:space:]]*ensure_bosa_calibration[[:space:]]*$/{print "\trm -f /var/run/zte-pon-calib.state"; print "\t/usr/sbin/zte-pon-calibrate --force >/dev/null 2>&1 || true"} {print}' /tmp/p1 > "$f"
           sh -n "$f"
           grep -n 'ZTE_CALIB_MOCK_DIR\|zte-pon-calibrate --force' "$f"
+          mkdir -p files/usr/sbin
+          cat > files/usr/sbin/zte-pon-calibrate <<'WRAPEOF'
+          #!/bin/sh
+          export ZTE_CALIB_MOCK_DIR="${ZTE_CALIB_MOCK_DIR:-/etc/zte-pon-calib}"
+          export ZTE_CALIB_MOCK_PARAM_DIR="${ZTE_CALIB_MOCK_PARAM_DIR:-/etc/zte-pon-calib}"
+          exec /usr/sbin/zte-core zte-pon-calibrate "$@"
+          WRAPEOF
+          chmod 755 files/usr/sbin/zte-pon-calibrate
+          sh -n files/usr/sbin/zte-pon-calibrate
+          echo "=== calibration wrapper baked ==="
+          cat files/usr/sbin/zte-pon-calibrate
 
       - name: Configure target and packages
         run: |
@@ -129,6 +140,9 @@ jobs:
           grep -E "^(luci-app-(nikki|autoreboot|upnp|lucky|samba4|wol|pbr)|nikki|miniupnpd|samba4-server|lucky|umdns|pbr|etherwake|luci-i18n-.*-zh-cn)" bin/targets/zte/zx279133/*.manifest || true
           echo "=== calibration files in build root ==="
           find files/etc/zte-pon-calib -type f -exec ls -l {} \; || true
+          echo "=== calibration wrapper in build root ==="
+          ls -l files/usr/sbin/zte-pon-calibrate || true
+          head -5 files/usr/sbin/zte-pon-calibrate || true
 
       - name: Upload firmware
         if: always()
