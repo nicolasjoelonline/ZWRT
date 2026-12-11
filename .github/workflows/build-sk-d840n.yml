@@ -1,0 +1,141 @@
+name: build-sk-d840n
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/build-sk-d840n.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - name: Checkout upstream ZWRT master
+        uses: actions/checkout@v4
+        with:
+          repository: fxfall/ZWRT
+          ref: master
+          fetch-depth: 1
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/lib/R
+          df -h /
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 rsync swig unzip zlib1g-dev file wget cpio xxd time
+
+      - name: Add third-party feeds
+        run: |
+          echo "src-git nikki https://github.com/nikkinikki-org/OpenWrt-nikki.git;main" >> feeds.conf.default
+          echo "src-git lucky https://github.com/gdy666/luci-app-lucky.git" >> feeds.conf.default
+          cat feeds.conf.default
+
+      - name: Update and install feeds
+        run: |
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Bake PON BOSA calibration into image
+        run: |
+          set -e
+          mkdir -p files/etc/zte-pon-calib/GN28L95_datas files/etc/zte-pon-calib/GN28L95_datas_backup /tmp/calib
+          base64 -d > /tmp/calib.tgz <<'B64EOF'
+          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
+          B64EOF
+          tar -xzf /tmp/calib.tgz -C /tmp/calib
+          cp /tmp/calib/UX3361.ini files/etc/zte-pon-calib/GN28L95_datas/UX3361.ini
+          cp /tmp/calib/BOB_CHIP_SELECT files/etc/zte-pon-calib/GN28L95_datas_backup/BOB_CHIP_SELECT
+          md5sum files/etc/zte-pon-calib/GN28L95_datas/UX3361.ini
+          cat files/etc/zte-pon-calib/GN28L95_datas_backup/BOB_CHIP_SELECT
+          f=$(grep -rl 'CALIB_STATE=' package/ | head -n1)
+          echo "init script: $f"
+          test -n "$f"
+          cp "$f" /tmp/zte-pond.orig
+          awk '{print} /^CALIB_STATE=/{print "export ZTE_CALIB_MOCK_DIR=/etc/zte-pon-calib"}' /tmp/zte-pond.orig > /tmp/p1
+          awk '/^[[:space:]]*ensure_bosa_calibration[[:space:]]*$/{print "\trm -f /var/run/zte-pon-calib.state"; print "\t/usr/sbin/zte-pon-calibrate --force >/dev/null 2>&1 || true"} {print}' /tmp/p1 > "$f"
+          sh -n "$f"
+          grep -n 'ZTE_CALIB_MOCK_DIR\|zte-pon-calibrate --force' "$f"
+
+      - name: Configure target and packages
+        run: |
+          DEV=$(grep -rhoE 'skyworth_sk[-_]d840n' target/linux/zte/ | sort -u | head -n1)
+          echo "device profile: $DEV"
+          test -n "$DEV"
+          cat > .config <<EOF
+          CONFIG_TARGET_zte=y
+          CONFIG_TARGET_zte_zx279133=y
+          CONFIG_TARGET_zte_zx279133_DEVICE_$DEV=y
+          CONFIG_TARGET_PROFILE="DEVICE_$DEV"
+          CONFIG_TARGET_ROOTFS_SQUASHFS=y
+          CONFIG_TARGET_ROOTFS_JFFS2=y
+          CONFIG_TARGET_ROOTFS_INITRAMFS=y
+          CONFIG_PACKAGE_luci=y
+          CONFIG_LUCI_LANG_zh_Hans=y
+          CONFIG_PACKAGE_luci-i18n-base-zh-cn=y
+          CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y
+          CONFIG_PACKAGE_luci-app-firewall=y
+          CONFIG_PACKAGE_luci-app-nikki=y
+          CONFIG_PACKAGE_nikki=y
+          CONFIG_PACKAGE_luci-i18n-nikki-zh-cn=y
+          CONFIG_PACKAGE_luci-app-autoreboot=y
+          CONFIG_PACKAGE_luci-i18n-autoreboot-zh-cn=y
+          CONFIG_PACKAGE_luci-app-upnp=y
+          CONFIG_PACKAGE_miniupnpd-nftables=y
+          CONFIG_PACKAGE_luci-i18n-upnp-zh-cn=y
+          CONFIG_PACKAGE_luci-app-samba4=y
+          CONFIG_PACKAGE_samba4-server=y
+          CONFIG_PACKAGE_luci-i18n-samba4-zh-cn=y
+          CONFIG_PACKAGE_luci-app-lucky=y
+          CONFIG_PACKAGE_lucky=y
+          CONFIG_PACKAGE_luci-i18n-lucky-zh-cn=y
+          CONFIG_PACKAGE_luci-app-wol=y
+          CONFIG_PACKAGE_etherwake=y
+          CONFIG_PACKAGE_luci-i18n-wol-zh-cn=y
+          CONFIG_PACKAGE_luci-app-pbr=y
+          CONFIG_PACKAGE_pbr=y
+          CONFIG_PACKAGE_luci-i18n-pbr-zh-cn=y
+          CONFIG_PACKAGE_umdns=y
+          CONFIG_PACKAGE_kmod-nft-fullcone=y
+          EOF
+          export FORCE_UNSAFE_CONFIGURE=1
+          make defconfig
+          echo "=== target ==="
+          grep -E "^CONFIG_TARGET_(PROFILE|ROOTFS)|_DEVICE_.*=y" .config
+          echo "=== core package check ==="
+          MISS=0
+          for p in luci nikki luci-app-nikki luci-app-autoreboot miniupnpd-nftables luci-app-upnp samba4-server luci-app-samba4 lucky luci-app-lucky umdns kmod-nft-fullcone luci-app-wol luci-app-pbr pbr; do
+            if grep -q "^CONFIG_PACKAGE_$p=y" .config; then echo "OK   $p"; else echo "MISS $p"; MISS=1; fi
+          done
+          [ "$MISS" = "0" ] || { echo "required package missing after defconfig"; exit 1; }
+          echo "=== zh-cn i18n enabled ==="
+          grep "^CONFIG_PACKAGE_luci-i18n-.*-zh-cn=y" .config || true
+
+      - name: Build firmware
+        run: |
+          export FORCE_UNSAFE_CONFIGURE=1
+          make -j$(nproc) 2>&1 | tee build.log | tail -n 300
+
+      - name: Show images, manifest and baked calibration
+        if: always()
+        run: |
+          echo "=== bin/targets/zte/zx279133 ==="
+          ls -l bin/targets/zte/zx279133/ || true
+          echo "=== key packages in manifest ==="
+          grep -E "^(luci-app-(nikki|autoreboot|upnp|lucky|samba4|wol|pbr)|nikki|miniupnpd|samba4-server|lucky|umdns|pbr|etherwake|luci-i18n-.*-zh-cn)" bin/targets/zte/zx279133/*.manifest || true
+          echo "=== calibration files in build root ==="
+          find files/etc/zte-pon-calib -type f -exec ls -l {} \; || true
+
+      - name: Upload firmware
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zwrt-skyworth-sk-d840n
+          path: |
+            bin/targets/zte/zx279133/
+            build.log
+          if-no-files-found: warn
